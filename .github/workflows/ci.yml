@@ -10,19 +10,19 @@ permissions:
 
 jobs:
   pre-commit:
-    uses: ./.github/workflows/ci-pre-commit.yml
+    uses: ./.github/workflows/ci-pre-commit.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
 
   python:
-    uses: ./.github/workflows/ci-python.yml
+    uses: ./.github/workflows/ci-python.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
     with:
       working-directory: ./backend
 
   node:
-    uses: ./.github/workflows/ci-node.yml
+    uses: ./.github/workflows/ci-node.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
     with:
       working-directory: ./frontend
 
   docker:
-    uses: ./.github/workflows/ci-docker.yml
+    uses: ./.github/workflows/ci-docker.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
     with:
       context: ./
