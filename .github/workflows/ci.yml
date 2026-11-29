@@ -35,7 +35,7 @@ jobs:
     with:
       environment: >-
         ${{
-          github.ref_name == 'main' && 'prod' ||
-          github.ref_name == 'staging' && 'staging' ||
-          'dev'
+          github.ref_name == 'main' && 'Production' ||
+          github.ref_name == 'staging' && 'Staging' ||
+          'Dev'
         }}
