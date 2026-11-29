@@ -1,0 +1,33 @@
+name: Python CI
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Dossier du projet (celui qui contient pyproject.toml et uv.lock)
+        type: string
+        default: "."
+
+jobs:
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          activate-environment: true
+          enable-cache: true
+
+      - run: uv sync --locked
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest

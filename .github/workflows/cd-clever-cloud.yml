@@ -1,0 +1,31 @@
+name: Deploy Clever Cloud
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Environnement GitHub qui contient la variable CLEVER_APP_ID et les secrets CLEVER_TOKEN et CLEVER_SECRET
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: clever-cloud-${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: 47ng/actions-clever-cloud@1a380d04c3b9ccee6b1d99fe7f725e1d706d5e9d # v2.3.0
+        with:
+          appID: ${{ vars.CLEVER_APP_ID }}
+          sameCommitPolicy: restart
+        env:
+          CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+          CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}

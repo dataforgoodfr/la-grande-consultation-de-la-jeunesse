@@ -1,0 +1,36 @@
+name: Docker CI
+
+on:
+  workflow_call:
+    inputs:
+      context:
+        description: Dossier qui contient le Dockerfile
+        type: string
+        default: "."
+      healthcheck-path:
+        description: Chemin appelé sur le conteneur lancé, qui doit écouter sur le port 8080
+        type: string
+        default: "/"
+
+jobs:
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - env:
+          CONTEXT: ${{ inputs.context }}
+        run: docker build -t app "$CONTEXT"
+
+      - env:
+          HEALTHCHECK_PATH: ${{ inputs.healthcheck-path }}
+        run: |
+          docker run -d --name app -p 8080:8080 app
+          if ! curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null "http://localhost:8080$HEALTHCHECK_PATH"; then
+            docker logs app
+            exit 1
+          fi
