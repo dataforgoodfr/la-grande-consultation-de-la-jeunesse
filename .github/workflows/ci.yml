@@ -26,3 +26,16 @@ jobs:
     uses: ./.github/workflows/ci-docker.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
     with:
       context: ./
+
+  deploy:
+    name: Deploy
+    needs: [pre-commit, python, node, docker]
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/cd-clever-cloud.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    with:
+      environment: >-
+        ${{
+          github.ref_name == 'main' && 'prod' ||
+          github.ref_name == 'staging' && 'staging' ||
+          'dev'
+        }}
