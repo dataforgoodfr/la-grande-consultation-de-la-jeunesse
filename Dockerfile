@@ -9,15 +9,10 @@ COPY frontend/public ./public
 COPY frontend/src ./src
 RUN npm run build
 
-# --- Stage 2 : Image finale (Nginx + Python/FastAPI) ---
+# --- Stage 2 : Image finale (FastAPI + front statique) ---
 FROM python:3.14-slim AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    nginx \
-    gettext-base \
-    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
@@ -28,14 +23,10 @@ COPY backend/main.py backend/config.py ./
 COPY backend/database ./database
 COPY backend/schemas ./schemas
 
-COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
-
-COPY nginx/nginx.conf /etc/nginx/templates/default.conf.template
-RUN rm -f /etc/nginx/sites-enabled/default
-
-COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+# Front Astro servi directement par FastAPI (monté sur "/" dans main.py)
+COPY --from=frontend-builder /app/frontend/dist ./static
 
 EXPOSE 8080
 
-ENTRYPOINT ["/entrypoint.sh"]
+# PORT est injecté par la plateforme (Clever Cloud) ; 8080 par défaut en local
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port \"${PORT:-8080}\""]
