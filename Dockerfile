@@ -16,6 +16,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
+    gettext-base \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app/backend
@@ -29,7 +30,7 @@ COPY backend/schemas ./schemas
 
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
 
-COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx/nginx.conf /etc/nginx/templates/default.conf.template
 RUN rm -f /etc/nginx/sites-enabled/default
 
 COPY docker/entrypoint.sh /entrypoint.sh
