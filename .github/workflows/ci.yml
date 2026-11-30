@@ -29,10 +29,10 @@ jobs:
 
   deploy:
     name: Deploy
-    secrets: inherit 
+    secrets: inherit
     needs: [pre-commit, python, node, docker]
     if: github.event_name == 'push'
-    uses: dataforgoodfr/d4g-ci/.github/workflows/cd-clever-cloud.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
+    uses: dataforgoodfr/d4g-ci/.github/workflows/cd-clever-cloud.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0 # zizmor: ignore[secrets-inherit]
     with:
       environment: >-
         ${{
