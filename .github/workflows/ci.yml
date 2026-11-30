@@ -10,28 +10,29 @@ permissions:
 
 jobs:
   pre-commit:
-    uses: ./.github/workflows/ci-pre-commit.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-pre-commit.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
 
   python:
-    uses: ./.github/workflows/ci-python.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-python.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
     with:
       working-directory: ./backend
 
   node:
-    uses: ./.github/workflows/ci-node.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-node.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
     with:
       working-directory: ./frontend
 
   docker:
-    uses: ./.github/workflows/ci-docker.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-docker.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
     with:
       context: ./
 
   deploy:
     name: Deploy
+    secrets: inherit 
     needs: [pre-commit, python, node, docker]
     if: github.event_name == 'push'
-    uses: ./.github/workflows/cd-clever-cloud.yml  # zizmor: ignore[self-repository] actionlint ne gère pas encore $/ (rhysd/actionlint#760)
+    uses: dataforgoodfr/d4g-ci/.github/workflows/cd-clever-cloud.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
     with:
       environment: >-
         ${{
