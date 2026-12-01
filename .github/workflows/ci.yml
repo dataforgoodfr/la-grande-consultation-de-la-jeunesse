@@ -10,29 +10,31 @@ permissions:
 
 jobs:
   pre-commit:
-    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-pre-commit.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-pre-commit.yml@78c8a2f1d7d00b899e5102919668aa4a00b93543 # v0.2.0
 
   python:
-    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-python.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-python.yml@78c8a2f1d7d00b899e5102919668aa4a00b93543 # v0.2.0
     with:
       working-directory: ./backend
 
   node:
-    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-node.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-node.yml@78c8a2f1d7d00b899e5102919668aa4a00b93543 # v0.2.0
     with:
       working-directory: ./frontend
 
   docker:
-    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-docker.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0
+    uses: dataforgoodfr/d4g-ci/.github/workflows/ci-docker.yml@78c8a2f1d7d00b899e5102919668aa4a00b93543 # v0.2.0
     with:
       context: ./
 
   deploy:
     name: Deploy
-    secrets: inherit
+    secrets:
+      CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+      CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
     needs: [pre-commit, python, node, docker]
     if: github.event_name == 'push'
-    uses: dataforgoodfr/d4g-ci/.github/workflows/cd-clever-cloud.yml@1d65bf6f696c4fd1f05b0a065c8828a025e7f602 # v0.1.0 # zizmor: ignore[secrets-inherit]
+    uses: dataforgoodfr/d4g-ci/.github/workflows/cd-clever-cloud.yml@78c8a2f1d7d00b899e5102919668aa4a00b93543 # v0.2.0
     with:
       environment: >-
         ${{
