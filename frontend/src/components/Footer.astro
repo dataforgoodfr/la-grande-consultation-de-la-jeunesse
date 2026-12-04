@@ -1,5 +1,5 @@
 ---
-import LogoCMonTour from "../assets/fonts/logoCMonTour.svg";
+import LogoCMonTour from "../assets/images/logoCMonTour.svg";
 
 interface Link {
     href:string;
@@ -24,9 +24,9 @@ const links: Array<Link> = [
             Les données étudiantes, rendues accessibles pour éclarer le débat
             public.
         </p>
-        <ul class="flex text-beige underline gap-10 text-xl md:2xl">
+        <ul class="flex flex-wrap text-beige underline text-xl md:2xl">
             {links.map((item) => (
-                <li>
+                <li class="text-nowrap w-40">
                     <a href={item.href}>{item.text}</a>
                 </li>
             ))}
