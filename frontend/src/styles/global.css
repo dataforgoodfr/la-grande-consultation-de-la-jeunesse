@@ -96,3 +96,11 @@
     margin-top: 0.5em;
   }
 }
+
+@layer utilities{
+  @media screen and (max-width: 350px){
+    .one-grid-for-very-small-screens{
+      @apply grid-cols-1
+    }
+  }
+}
