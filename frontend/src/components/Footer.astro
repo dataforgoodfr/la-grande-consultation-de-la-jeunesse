@@ -24,9 +24,9 @@ const links: Array<Link> = [
             Les données étudiantes, rendues accessibles pour éclarer le débat
             public.
         </p>
-        <ul class="flex flex-wrap text-beige underline text-xl md:2xl">
+        <ul class="grid grid-cols-2 md:flex text-beige underline text-xl md:2xl">
             {links.map((item) => (
-                <li class="text-nowrap w-40">
+                <li class="text-nowrap w-40 sm:w-65 md:w-auto md:flex-grow">
                     <a href={item.href}>{item.text}</a>
                 </li>
             ))}
