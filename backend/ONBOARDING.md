@@ -42,11 +42,13 @@ La base est générée à partir de `backend/database/db.sql` via le script `bac
 
 ```bash
 cd backend
-# En environnement déployé: Clé de chiffrement obligatoire
+# Build chiffré (recommandé, à fournir par les devs)
 DB_ENCRYPTION_KEY=... uv run python database/db_init.py
 uv run python database/db_init.py --encryption-key-file /run/secrets/db_encryption_key
 
-# Développement/tests locaux uniquement : build en clair explicite
+# Sans clé, le build produit une base en clair (clé optionnelle)
+uv run python database/db_init.py
+# Variante explicite si une clé est présente dans l'environnement
 uv run python database/db_init.py --allow-plaintext
 ```
 
@@ -54,15 +56,25 @@ Variables d'environnement (voir `backend/.env.example`) :
 
 - `DB_INIT_SCRIPT_PATH`: Emplacement du script SQL représentant le data model de la DB (défaut : `backend/database/db.sql`)
 - `DB_PATH`: Chemin du fichier .duckdb de sortie après génération de la DB (défaut : `backend/database/db.duckdb`, relatif à `backend/` sauf chemin absolu)
-- `DB_ENCRYPTION_KEY` : requis en déploiement pour le build (via secret BuildKit) et l'ouverture en lecture seule. Ne jamais le committer ni le logger. Une clé
-  perdue rend la base irrécupérable.
+- `DB_ENCRYPTION_KEY` : optionnel pour le build, requis pour les
+  builds/déploiements chiffrés et l'ouverture en lecture seule d'une base
+  chiffrée. Ne jamais le committer ni le logger. Une clé perdue rend la base
+  irrécupérable. Sans clé, le build produit une base en clair : c'est aux devs
+  de fournir la clé quand le chiffrement est attendu.
 - `ANONYMITY_THRESHOLD`: seuil de répondant·es en dessous duquel les résulats filtrés ne seront plus affichés pour garantir leur anonymité (défaut : `10`)
 - `DB_BUILD_THREADS` (défaut : `1`)
 
-En Docker, le build exige le secret BuildKit et l'injecte au runtime via
-l'environnement de la plateforme :
+En Docker, le secret BuildKit est optionnel. Sans secret, l'image est
+construite avec une base en clair ; avec secret, la base est chiffrée. Au
+runtime, fournir `DB_ENCRYPTION_KEY` si la base est chiffrée :
 
 ```bash
+# Build sans chiffrement (CI, développement)
+docker build .
+
+# Build chiffré
 docker build --secret id=db_encryption_key,src=/path/to/key.txt .
+
+# Runtime d'une base chiffrée
 docker run -e DB_ENCRYPTION_KEY=... -p 8080:8080 <image>
 ```

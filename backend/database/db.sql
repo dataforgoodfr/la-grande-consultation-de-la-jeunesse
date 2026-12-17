@@ -5,14 +5,15 @@
 -- macros. Built by backend/database/db_init.py:
 --
 --   cd backend
---   uv run python database/db_init.py --allow-plaintext   # local/test only
---   uv run python database/db_init.py                    # encrypted (requires key)
+--   uv run python database/db_init.py                    # encrypted if a key is set
+--   uv run python database/db_init.py --allow-plaintext   # force plaintext
 --
 -- The script is self-contained so it works in Docker.
 --
 -- Encryption at rest: DuckDB supports encrypted database files via a key
 -- supplied at ATTACH time. This is encryption at rest, not end-to-end
--- encryption; deployment builds and opens the database with DB_ENCRYPTION_KEY.
+-- encryption. The key is optional at build time; teams must supply
+-- DB_ENCRYPTION_KEY for encrypted builds and deployments.
 -- ============================================================================
 
 CREATE TYPE question_type AS ENUM (

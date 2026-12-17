@@ -5,9 +5,10 @@ can run inside the Docker ``database-builder`` stage without copying the
 application config. Paths default to files next to this script; the CLI
 overrides environment variables, which override the defaults.
 
-Encryption at rest is the deployment path. DuckDB native file encryption is
-enabled through ``ATTACH ... (ENCRYPTION_KEY ...)``; plaintext builds require
-the explicit ``--allow-plaintext`` opt-in for local development/tests.
+Encryption at rest is enabled through ``ATTACH ... (ENCRYPTION_KEY ...)``.
+The key is optional: when no key is provided the builder creates a plaintext
+database. Teams are responsible for supplying the key in encrypted builds and
+deployments; the builder warns when it falls back to plaintext.
 """
 
 from __future__ import annotations
@@ -137,13 +138,13 @@ def init_database(
         raise FileExistsError(f"Output database already exists: {resolved_output}")
 
     key = _resolve_encryption_key(encryption_key, encryption_key_file)
-    if key is None and not allow_plaintext:
-        raise RuntimeError(
-            "DB_ENCRYPTION_KEY is required to build an encrypted database. "
-            "Set DB_ENCRYPTION_KEY / pass --encryption-key-file, or pass "
-            "--allow-plaintext explicitly for local development/tests."
+    encrypted = key is not None and not allow_plaintext
+    if not encrypted:
+        print(
+            "WARNING: building an unencrypted database. Set DB_ENCRYPTION_KEY "
+            "or pass --encryption-key-file to enable encryption at rest.",
+            file=sys.stderr,
         )
-    encrypted = not allow_plaintext and key is not None
 
     if threads is None:
         raw_threads = os.environ.get("DB_BUILD_THREADS", "1")
@@ -260,7 +261,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--allow-plaintext",
         action="store_true",
-        help="Build an unencrypted database (local development/tests only).",
+        help=(
+            "Force an unencrypted database even if a key is available. "
+            "Plaintext is already the default when no key is set."
+        ),
     )
     parser.add_argument(
         "--no-overwrite",

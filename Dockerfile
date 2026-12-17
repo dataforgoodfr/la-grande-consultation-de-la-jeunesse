@@ -10,8 +10,9 @@ COPY frontend/src ./src
 RUN npm run build
 
 # --- Stage 2 : Construction de la base DuckDB ---
-# Le secret BuildKit db_encryption_key est requis : l'absence de secret fait
-# échouer le build plutôt que de produire une base en clair.
+# Le secret BuildKit db_encryption_key est optionnel : s'il est fourni, la base
+# est chiffrée ; sinon elle est construite en clair (responsabilité des devs de
+# fournir la clé pour les builds/déploiements chiffrés).
 FROM python:3.14-slim AS database-builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -22,8 +23,12 @@ RUN uv export --no-hashes --no-emit-project --no-dev > requirements.txt \
  && uv pip install --system --no-cache -r requirements.txt
 
 COPY backend/database/db.sql backend/database/db_init.py ./database/
-RUN --mount=type=secret,id=db_encryption_key \
-    python database/db_init.py --encryption-key-file /run/secrets/db_encryption_key
+RUN --mount=type=secret,id=db_encryption_key,required=false \
+    if [ -s /run/secrets/db_encryption_key ]; then \
+        python database/db_init.py --encryption-key-file /run/secrets/db_encryption_key; \
+    else \
+        python database/db_init.py; \
+    fi
 
 # --- Stage 3 : Image finale (FastAPI + front statique) ---
 FROM python:3.14-slim AS runtime
