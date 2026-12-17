@@ -33,3 +33,11 @@ Le dev se fait sur des branches dédiées à l'issue, les commits directement su
 Une fois le dev terminé, vous pouvez ouvrir une ou plusieurs PR et assigner directement des membres du projet en reviewer.
 
 Une fois la PR validée par au moins une personne, vous pourrez la merger sur develop.
+
+## Base de données
+
+La base DuckDB est construite depuis `backend/database/db.sql` (schéma, catalogue
+des questions et de leurs branches, dimensions, données référentielles).
+Voir [backend/ONBOARDING.md](./backend/ONBOARDING.md#base-de-données-duckdb) pour
+les commandes de build chiffré (`DB_ENCRYPTION_KEY`) et le mode local explicite
+`--allow-plaintext`.

@@ -35,3 +35,34 @@ uv run pipelines/run.py run build_database
 ## Utiliser Tox pour tester votre code
 
     tox -vv
+
+## Base de données DuckDB
+
+La base est générée à partir de `backend/database/db.sql` via le script `backend/database/db_init.py`.
+
+```bash
+cd backend
+# En environnement déployé: Clé de chiffrement obligatoire
+DB_ENCRYPTION_KEY=... uv run python database/db_init.py
+uv run python database/db_init.py --encryption-key-file /run/secrets/db_encryption_key
+
+# Développement/tests locaux uniquement : build en clair explicite
+uv run python database/db_init.py --allow-plaintext
+```
+
+Variables d'environnement (voir `backend/.env.example`) :
+
+- `DB_INIT_SCRIPT_PATH`: Emplacement du script SQL représentant le data model de la DB (défaut : `backend/database/db.sql`)
+- `DB_PATH`: Chemin du fichier .duckdb de sortie après génération de la DB (défaut : `backend/database/db.duckdb`, relatif à `backend/` sauf chemin absolu)
+- `DB_ENCRYPTION_KEY` : requis en déploiement pour le build (via secret BuildKit) et l'ouverture en lecture seule. Ne jamais le committer ni le logger. Une clé
+  perdue rend la base irrécupérable.
+- `ANONYMITY_THRESHOLD`: seuil de répondant·es en dessous duquel les résulats filtrés ne seront plus affichés pour garantir leur anonymité (défaut : `10`)
+- `DB_BUILD_THREADS` (défaut : `1`)
+
+En Docker, le build exige le secret BuildKit et l'injecte au runtime via
+l'environnement de la plateforme :
+
+```bash
+docker build --secret id=db_encryption_key,src=/path/to/key.txt .
+docker run -e DB_ENCRYPTION_KEY=... -p 8080:8080 <image>
+```
