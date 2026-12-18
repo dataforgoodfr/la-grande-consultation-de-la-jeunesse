@@ -182,8 +182,7 @@ def init_database(
     print(f"Encrypted: {'yes' if encrypted else 'no'}")
     return {
         "path": path,
-        "encrypted": encrypted,
-        **summary,
+        "encrypted": encrypted
     }
 
 
