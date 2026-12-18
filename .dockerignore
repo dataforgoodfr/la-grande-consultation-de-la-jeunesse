@@ -38,3 +38,8 @@
 # Données et ressources (non nécessaires à l'image)
 /data
 /resources
+
+# Bases DuckDB générées localement (la base de l'image est buildée à l'étape dédiée)
+**/*.duckdb
+**/*.duckdb.wal
+**/*.duckdb.tmp-*
