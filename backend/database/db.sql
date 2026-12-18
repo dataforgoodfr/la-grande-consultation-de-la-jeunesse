@@ -1,20 +1,6 @@
 -- ============================================================================
 -- La Grande Consultation de la Jeunesse — DuckDB schema, catalog & views
 -- ============================================================================
--- Source of truth for the database schema, reference data and aggregation
--- macros. Built by backend/database/db_init.py:
---
---   cd backend
---   uv run python database/db_init.py                    # encrypted if a key is set
---   uv run python database/db_init.py --allow-plaintext   # force plaintext
---
--- The script is self-contained so it works in Docker.
---
--- Encryption at rest: DuckDB supports encrypted database files via a key
--- supplied at ATTACH time. This is encryption at rest, not end-to-end
--- encryption. The key is optional at build time; teams must supply
--- DB_ENCRYPTION_KEY for encrypted builds and deployments.
--- ============================================================================
 
 CREATE TYPE question_type AS ENUM (
     'single_choice', 'multiple_choice', 'qualitative_scale', 'ranking',
@@ -164,18 +150,6 @@ CREATE TABLE fact_answer_text (
     PRIMARY KEY (respondent_id, question_id),
     CHECK (length(text) <= 500)
 );
-CREATE TABLE stopword_fr (
-    word VARCHAR PRIMARY KEY
-);
-
--- Documentation comments
-COMMENT ON TABLE question IS 'Question catalog mapped to Swagger discriminators; ids 1-30 are top-level questions, >100 are conditional branches.';
-COMMENT ON COLUMN question.condition_json IS 'JSON branch condition referencing parent question option codes or boolean value.';
-COMMENT ON COLUMN question_option.numeric_value IS 'Ordinal score used for qualitative_scale and matrix scales; non-substantive labels such as Sans avis use 0 and remain included in stats.';
-COMMENT ON TABLE respondent IS 'Deduplicated respondent projection for fast demographic filtering. Department filter targets residence_department_code.';
-COMMENT ON TABLE fact_answer_choice IS 'Choices for single_choice, multiple_choice, ranking and qualitative_scale; rank is set for ranking answers.';
-COMMENT ON TABLE fact_answer_matrix IS 'Matrix cells; orientation comes from question.matrix_orientation (row_items or column_items).';
-COMMENT ON TABLE fact_answer_text IS 'Free text answers (Q30, max 500 chars); never exposed raw by public aggregates.';
 
 -- ---------------------------------------------------------------------------
 -- Reference data
@@ -591,7 +565,7 @@ INSERT INTO question_option VALUES
     (29006, 29, 'main', 'par_une_association_etudiante', 'Par une association étudiante', 6, NULL, FALSE, FALSE, FALSE),
     (29007, 29, 'main', 'autre', 'Autre', 7, NULL, FALSE, FALSE, FALSE);
 
--- Q26 (department of studies) mirrors the 101 French departments plus fallback
+-- Q26 (department of studies) mirrors the 101 French departments plus fallback.
 INSERT INTO question_option
 SELECT 26000 + d.display_order, 26, 'main', 'dept_' || lower(d.department_code),
        d.department_code || ' - ' || d.department_name, d.display_order, NULL, FALSE, FALSE, FALSE

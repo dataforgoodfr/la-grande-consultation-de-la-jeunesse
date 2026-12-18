@@ -1,12 +1,4 @@
-"""Read-only DuckDB access for the FastAPI backend.
-
-Encrypted databases are opened with DuckDB's native
-``ATTACH ... (ENCRYPTION_KEY ..., READ_ONLY)`` pattern, which is the only
-working read-only path for encrypted files in DuckDB 2.x. Plaintext opening is
-kept for local development and tests only. Connections are read-only, so
-multiple connections may coexist; ``get_connection()`` returns a fresh one for
-per-request use.
-"""
+"""Read-only DuckDB access for the FastAPI backend."""
 
 from __future__ import annotations
 
@@ -76,7 +68,7 @@ def get_connection() -> duckdb.DuckDBPyConnection:
 
 def __getattr__(name: str) -> Any:
     # Backwards-compatible lazy ``conn`` attribute without opening the
-    # database at import time (important for tests and build tooling).
+    # database at import time.
     if name == "conn":
         return get_connection()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

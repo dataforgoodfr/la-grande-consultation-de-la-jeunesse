@@ -1,15 +1,4 @@
-"""Build the self-contained DuckDB database from ``db.sql``.
-
-The script is intentionally standalone (standard library + duckdb only) so it
-can run inside the Docker ``database-builder`` stage without copying the
-application config. Paths default to files next to this script; the CLI
-overrides environment variables, which override the defaults.
-
-Encryption at rest is enabled through ``ATTACH ... (ENCRYPTION_KEY ...)``.
-The key is optional: when no key is provided the builder creates a plaintext
-database. Teams are responsible for supplying the key in encrypted builds and
-deployments; the builder warns when it falls back to plaintext.
-"""
+"""Build the self-contained DuckDB database from ``db.sql``."""
 
 from __future__ import annotations
 
@@ -75,37 +64,6 @@ def _resolve_encryption_key(
     return None
 
 
-def _query_summary(conn: duckdb.DuckDBPyConnection) -> dict[str, int]:
-    row = conn.execute(
-        """
-        SELECT
-            (SELECT COUNT(*) FROM question) AS questions,
-            (SELECT COUNT(*) FROM question_option) AS options,
-            (SELECT COUNT(*) FROM dim_age_bracket)
-              + (SELECT COUNT(*) FROM dim_department)
-              + (SELECT COUNT(*) FROM dim_education_level)
-              + (SELECT COUNT(*) FROM dim_gender)
-              + (SELECT COUNT(*) FROM dim_study_domain)
-              + (SELECT COUNT(*) FROM dim_housing)
-              + (SELECT COUNT(*) FROM dim_income_bracket) AS dimensions,
-            (SELECT COUNT(*) FROM respondent) AS respondents,
-            (SELECT COUNT(*) FROM fact_answer_choice)
-              + (SELECT COUNT(*) FROM fact_answer_matrix)
-              + (SELECT COUNT(*) FROM fact_answer_number)
-              + (SELECT COUNT(*) FROM fact_answer_boolean)
-              + (SELECT COUNT(*) FROM fact_answer_text) AS answers
-        """
-    ).fetchone()
-    assert row is not None
-    return {
-        "questions": int(row[0]),
-        "options": int(row[1]),
-        "dimensions": int(row[2]),
-        "respondents": int(row[3]),
-        "answers": int(row[4]),
-    }
-
-
 def init_database(
     sql_path: str | Path | None = None,
     output_path: str | Path | None = None,
@@ -116,11 +74,7 @@ def init_database(
     overwrite: bool = True,
     threads: int | None = None,
 ) -> dict[str, Any]:
-    """Atomically build a fresh DuckDB database from the SQL script.
-
-    Returns a summary dictionary. Raises on any error while preserving any
-    existing target database file.
-    """
+    """Atomically build a fresh DuckDB database from the SQL script."""
     resolved_sql = (
         _resolve_cli_path(str(sql_path))
         if sql_path is not None
@@ -139,12 +93,15 @@ def init_database(
 
     key = _resolve_encryption_key(encryption_key, encryption_key_file)
     encrypted = key is not None and not allow_plaintext
+
+    # Warning here to remember ourselves to encrypt the DB in deployed envs.
     if not encrypted:
         print(
             "WARNING: building an unencrypted database. Set DB_ENCRYPTION_KEY "
             "or pass --encryption-key-file to enable encryption at rest.",
             file=sys.stderr,
         )
+
 
     if threads is None:
         raw_threads = os.environ.get("DB_BUILD_THREADS", "1")
@@ -157,17 +114,18 @@ def init_database(
     if threads < 1:
         raise ValueError("Build threads must be >= 1")
 
+
+    # Temp filename to avoid overwriting an existing db before everything goes well
     resolved_output.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = resolved_output.with_name(f"{resolved_output.name}.tmp-{os.getpid()}")
     tmp_wal = Path(f"{tmp_path}.wal")
 
-    # Remove a stale temp file from an interrupted run with the same pid.
+    # Cleaning old temp files in case something went wrong in the preivious run
     for stale in (tmp_path, tmp_wal):
         if stale.exists():
             stale.unlink()
 
     conn: duckdb.DuckDBPyConnection | None = None
-    summary: dict[str, int] = {}
     try:
         sql_script = resolved_sql.read_text(encoding="utf-8")
 
@@ -185,7 +143,6 @@ def init_database(
 
         conn.execute(f"PRAGMA threads = {threads}")
         conn.execute(sql_script)
-        summary = _query_summary(conn)
 
         if encrypted:
             conn.execute("CHECKPOINT build_db")
@@ -223,14 +180,6 @@ def init_database(
     path = str(resolved_output)
     print(f"Database built: {path}")
     print(f"Encrypted: {'yes' if encrypted else 'no'}")
-    print(
-        "Contents: "
-        f"{summary['questions']} questions, "
-        f"{summary['options']} options, "
-        f"{summary['dimensions']} dimension rows, "
-        f"{summary['respondents']} respondents, "
-        f"{summary['answers']} answers"
-    )
     return {
         "path": path,
         "encrypted": encrypted,

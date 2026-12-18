@@ -10,9 +10,6 @@ COPY frontend/src ./src
 RUN npm run build
 
 # --- Stage 2 : Construction de la base DuckDB ---
-# Le secret BuildKit db_encryption_key est optionnel : s'il est fourni, la base
-# est chiffrée ; sinon elle est construite en clair (responsabilité des devs de
-# fournir la clé pour les builds/déploiements chiffrés).
 FROM python:3.14-slim AS database-builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
