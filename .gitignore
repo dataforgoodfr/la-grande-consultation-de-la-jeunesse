@@ -161,3 +161,8 @@ cython_debug/
 
 # Precommit hooks: ruff cache
 .ruff_cache
+
+# Bases DuckDB générées localement (jamais commitées)
+**/*.duckdb
+**/*.duckdb.wal
+**/*.duckdb.tmp-*

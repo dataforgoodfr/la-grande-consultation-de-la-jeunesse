@@ -9,7 +9,25 @@ COPY frontend/public ./public
 COPY frontend/src ./src
 RUN npm run build
 
-# --- Stage 2 : Image finale (FastAPI + front statique) ---
+# --- Stage 2 : Construction de la base DuckDB ---
+FROM python:3.14-slim AS database-builder
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /app/backend
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv export --no-hashes --no-emit-project --no-dev > requirements.txt \
+ && uv pip install --system --no-cache -r requirements.txt
+
+COPY backend/database/db.sql backend/database/db_init.py ./database/
+RUN --mount=type=secret,id=db_encryption_key,required=false \
+    if [ -s /run/secrets/db_encryption_key ]; then \
+        python database/db_init.py --encryption-key-file /run/secrets/db_encryption_key; \
+    else \
+        python database/db_init.py; \
+    fi
+
+# --- Stage 3 : Image finale (FastAPI + front statique) ---
 FROM python:3.14-slim AS runtime
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -20,8 +38,11 @@ RUN uv export --no-hashes --no-emit-project --no-dev > requirements.txt \
  && uv pip install --system --no-cache -r requirements.txt
 
 COPY backend/main.py backend/config.py ./
-COPY backend/database ./database
+COPY backend/database/db_client.py ./database/
+COPY --from=database-builder /app/backend/database/db.duckdb ./database/db.duckdb
 COPY backend/schemas ./schemas
+
+ENV DB_PATH=/app/backend/database/db.duckdb
 
 # Front Astro servi directement par FastAPI (monté sur "/" dans main.py)
 COPY --from=frontend-builder /app/frontend/dist ./static
